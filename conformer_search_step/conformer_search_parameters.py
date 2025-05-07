@@ -5,7 +5,6 @@ Control parameters for the Conformer Search step in a SEAMM flowchart
 
 import logging
 import seamm
-import pprint  # noqa: F401
 
 logger = logging.getLogger(__name__)
 
@@ -70,29 +69,107 @@ class ConformerSearchParameters(seamm.Parameters):
 
     See Also
     --------
-    ConformerSearch, TkConformerSearch, ConformerSearch ConformerSearchParameters, Conformer SearchStep
+    ConformerSearch, TkConformerSearch, ConformerSearch
+    ConformerSearchParameters, Conformer SearchStep
     """
 
     parameters = {
-        "time": {
-            "default": 100.0,
-            "kind": "float",
-            "default_units": "ps",
-            "enumeration": tuple(),
-            "format_string": ".1f",
-            "description": "Simulation time:",
-            "help_text": ("The time to simulate in the dynamics run."),
+        "method": {
+            "default": "default",
+            "kind": "enum",
+            "enumeration": (
+                "default",
+                "systematic",
+                "energy weighted",
+                "genetic",
+                "distance geometry",
+            ),
+            "format_string": "",
+            "description": "Search method:",
+            "help_text": "The algorithm to use for the conformer search.",
         },
-        # # Results handling ... uncomment if needed
-        # "results": {
-        #     "default": {},
-        #     "kind": "dictionary",
-        #     "default_units": "",
-        #     "enumeration": tuple(),
-        #     "format_string": "",
-        #     "description": "results",
-        #     "help_text": "The results to save to variables or in tables.",
-        # },
+        "forcefield": {
+            "default": "MMFF94s",
+            "kind": "enum",
+            "enumeration": (
+                "GAFF -- General Amber Force Field",
+                "MMFF94s -- MMFF94s force field for minimization",
+                "UFF -- Universal Force Field",
+            ),
+            "format_string": "",
+            "description": "Forcefield:",
+            "help_text": "The forcefield to use.",
+        },
+        "try next forcefield": {
+            "default": "yes",
+            "kind": "boolean",
+            "default_units": "",
+            "enumeration": ("yes", "no"),
+            "format_string": "",
+            "description": "On error, try next forcefield:",
+            "help_text": (
+                "If the current forcefield cannot handle the molecule, try the next "
+                "one."
+            ),
+        },
+        "n_conformers": {
+            "default": 50,
+            "kind": "integer",
+            "default_units": "",
+            "enumeration": tuple(),
+            "format_string": "",
+            "description": "Number of conformers:",
+            "help_text": "The number of conformers to create.",
+        },
+        "energy cutoff": {
+            "default": 25.0,
+            "kind": "float",
+            "default_units": "kJ/mol",
+            "enumeration": tuple(),
+            "format_string": "",
+            "description": "Energy cutoff:",
+            "help_text": "Ignore final conformers higher than this cutoff.",
+        },
+        "rmsd cutoff": {
+            "default": 0.1,
+            "kind": "float",
+            "default_units": "",
+            "enumeration": tuple(),
+            "format_string": "",
+            "description": "RMSD cutoff:",
+            "help_text": (
+                "Consider conformers with an RMSD less than this as duplicates."
+            ),
+        },
+        "n_steps": {
+            "default": 5000,
+            "kind": "integer",
+            "default_units": "",
+            "enumeration": tuple(),
+            "format_string": "",
+            "description": "Initial minimization max steps:",
+            "help_text": "The maximum number of minimization steps to run.",
+        },
+        "n_conformer_steps": {
+            "default": 250,
+            "kind": "integer",
+            "default_units": "",
+            "enumeration": tuple(),
+            "format_string": "",
+            "description": "Conformer minimization max steps:",
+            "help_text": (
+                "The maximum number of minimization steps to run on the conformers."
+            ),
+        },
+        "results": {
+            "default": {},
+            "kind": "dictionary",
+            "default_units": "",
+            "enumeration": tuple(),
+            "format_string": "",
+            "description": "results",
+            "help_text": "The results to save to variables or in tables.",
+        },
     }
 
     def __init__(self, defaults={}, data=None):
@@ -116,5 +193,22 @@ class ConformerSearchParameters(seamm.Parameters):
         logger.debug("ConformerSearchParameters.__init__")
 
         super().__init__(
-            defaults={**ConformerSearchParameters.parameters, **defaults}, data=data
+            defaults={
+                **ConformerSearchParameters.parameters,
+                **seamm.standard_parameters.structure_handling_parameters,
+                **defaults,
+            },
+            data=data,
         )
+
+        # Do any local editing of defaults
+        tmp = self["system name"]
+        tmp._data["enumeration"] = ["conformer {number}", *tmp.enumeration]
+        tmp.default = "conformer {number}"
+
+        tmp = self["configuration name"]
+        tmp._data["enumeration"] = ["conformer {number}", *tmp.enumeration]
+        tmp.default = "conformer {number}"
+
+        tmp = self["structure handling"]
+        tmp.default = "Create a new configuration"

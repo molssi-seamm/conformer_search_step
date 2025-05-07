@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
 
-"""This file contains metadata describing the results from ConformerSearch
-"""
+"""This file contains metadata describing the results from ConformerSearch"""
 
 metadata = {}
 
@@ -36,37 +35,6 @@ only if appropriate for this code. For example::
     }
 """
 # metadata["computational models"] = {
-# }
-
-"""Description of the ConformerSearch keywords.
-
-(Only needed if this code uses keywords)
-
-Fields
-------
-description : str
-    A human readable description of the keyword.
-takes values : int (optional)
-    Number of values the keyword takes. If missing the keyword takes no values.
-default : str (optional)
-    The default value(s) if the keyword takes values.
-format : str (optional)
-    How the keyword is formatted in the MOPAC input.
-
-For example::
-    metadata["keywords"] = {
-        "0SCF": {
-            "description": "Read in data, then stop",
-        },
-        "ALT_A": {
-            "description": "In PDB files with alternative atoms, select atoms A",
-            "takes values": 1,
-            "default": "A",
-            "format": "{}={}",
-        },
-    }
-"""
-# metadata["keywords"] = {
 # }
 
 """Properties that ConformerSearch produces.
@@ -131,16 +99,12 @@ type : str
 units : str
     Optional units for the result. If present, the value should be in these units.
 """
-# metadata["results"] = {
-#     "total_energy": {
-#         "calculation": [
-#             "energy",
-#             "optimization",
-#         ],
-#         "description": "The total energy",
-#         "dimensionality": "scalar",
-#         "property": "total energy#ConformerSearch#{model}",
-#         "type": "float",
-#         "units": "E_h",
-#     },
-# }
+metadata["results"] = {
+    "total energy": {
+        "description": "The total energy",
+        "dimensionality": "scalar",
+        "property": "total energy#QuickMin#{model}",
+        "type": "float",
+        "units": "kJ/mol",
+    },
+}

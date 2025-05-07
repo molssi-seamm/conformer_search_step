@@ -4,6 +4,7 @@
 
 import pprint  # noqa: F401
 import tkinter as tk
+import tkinter.ttk as ttk
 
 import conformer_search_step  # noqa: F401
 import seamm
@@ -51,6 +52,7 @@ class TkConformerSearch(seamm.TkNode):
         self,
         tk_flowchart=None,
         node=None,
+        namespace="org.molssi.seamm.tk",
         canvas=None,
         x=None,
         y=None,
@@ -83,6 +85,7 @@ class TkConformerSearch(seamm.TkNode):
         -------
         None
         """
+        self.namespace = namespace
         self.dialog = None
 
         super().__init__(
@@ -114,7 +117,31 @@ class TkConformerSearch(seamm.TkNode):
         TkConformerSearch.reset_dialog
         """
 
-        frame = super().create_dialog(title="Conformer Search")
+        frame = super().create_dialog(title="Conformer Search", widget="notebook")
+
+        # make it large!
+        screen_w = self.dialog.winfo_screenwidth()
+        screen_h = self.dialog.winfo_screenheight()
+        w = int(0.9 * screen_w)
+        h = int(0.8 * screen_h)
+        x = int(0.05 * screen_w / 2)
+        y = int(0.1 * screen_h / 2)
+
+        self.dialog.geometry(f"{w}x{h}+{x}+{y}")
+
+        # Add a frame for the flowchart
+        notebook = self["notebook"]
+        flowchart_frame = ttk.Frame(notebook)
+        self["flowchart frame"] = flowchart_frame
+        notebook.add(flowchart_frame, text="Flowchart", sticky=tk.NSEW)
+
+        self.tk_subflowchart = seamm.TkFlowchart(
+            master=flowchart_frame,
+            flowchart=self.node.subflowchart,
+            namespace=self.namespace,
+        )
+        self.tk_subflowchart.draw()
+
         # Shortcut for parameters
         P = self.node.parameters
 
