@@ -1,0 +1,53 @@
+conformer\_search\_step package
+===============================
+
+Submodules
+----------
+
+conformer\_search\_step.conformer\_search module
+------------------------------------------------
+
+.. automodule:: conformer_search_step.conformer_search
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
+conformer\_search\_step.conformer\_search\_parameters module
+------------------------------------------------------------
+
+.. automodule:: conformer_search_step.conformer_search_parameters
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
+conformer\_search\_step.conformer\_search\_step module
+------------------------------------------------------
+
+.. automodule:: conformer_search_step.conformer_search_step
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
+conformer\_search\_step.metadata module
+---------------------------------------
+
+.. automodule:: conformer_search_step.metadata
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
+conformer\_search\_step.tk\_conformer\_search module
+----------------------------------------------------
+
+.. automodule:: conformer_search_step.tk_conformer_search
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
+Module contents
+---------------
+
+.. automodule:: conformer_search_step
+   :members:
+   :show-inheritance:
+   :undoc-members:
