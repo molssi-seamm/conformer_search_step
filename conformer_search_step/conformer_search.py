@@ -252,7 +252,7 @@ class ConformerSearch(seamm.Node):
             text = "The conformer search will use the genetic algorithm."
         elif method == "distance geometry":
             text = (
-                f"{P['n_conformer']} conformers will be created using the "
+                f"{P['n_conformers']} conformers will be created using the "
                 "distance-geometry algorithm, "
                 f"with up to {P['n_conformer_steps']} steps of minimization for "
                 "each conformer."
@@ -262,6 +262,12 @@ class ConformerSearch(seamm.Node):
                 "The type of conformer search will be decided at run-time "
                 f"by {method}."
             )
+
+        # Make sure the subflowchart has the data from the parent flowchart
+        self.subflowchart.root_directory = self.flowchart.root_directory
+        self.subflowchart.executor = self.flowchart.executor
+        self.subflowchart.in_jobserver = self.subflowchart.in_jobserver
+
         if not short:
             # The subflowchart
             self.subflowchart.root_directory = self.flowchart.root_directory
@@ -463,7 +469,7 @@ class ConformerSearch(seamm.Node):
 
         if P["try next forcefield"]:
             available = ("GAFF", "MMFF94s", "UFF")
-            i = available.index(P["forcefield"])
+            i = available.index(P["forcefield"].split()[0])
             for ff_name in available[i:]:
                 obFF = ob.OBForceField.FindForceField(ff_name)
 
@@ -542,28 +548,35 @@ class ConformerSearch(seamm.Node):
         e_cutoff = P["energy cutoff"].m_as("kJ/mol")
         n_rotors = obmol.NumRotors()
 
-        # How many rotamers?
-        rl = ob.OBRotorList()
-        rl.Setup(obmol)
-        it = rl.BeginRotors()
-        rotor = rl.BeginRotor(it)
-
-        n_rotamers = rotor.Size()
-        while True:
-            rotor = rl.NextRotor(it)
-            if rotor is None:
-                break
-            n_rotamers *= rotor.Size()
-
-        if method == "default" and P["n_conformers"] >= n_rotamers:
-            method = "systematic"
+        if n_rotors == 0:
+            text += "The molecule has no rotatable bonds."
+            n_rotamers = 0
         else:
-            method = "energy weighted"
+            # How many rotamers?
+            rl = ob.OBRotorList()
+            rl.Setup(obmol)
+            it = rl.BeginRotors()
+            rotor = rl.BeginRotor(it)
 
-        text += (
-            f" The molecule has {n_rotors} rotatable bonds, and {n_rotamers} rotamers, "
-            f"which will be searched using the {method} algorithm."
-        )
+            if rotor is None:
+                n_rotamers = 0
+            else:
+                n_rotamers = rotor.Size()
+                while True:
+                    rotor = rl.NextRotor(it)
+                    if rotor is None:
+                        break
+                    n_rotamers *= rotor.Size()
+
+            if method == "default" and P["n_conformers"] >= n_rotamers:
+                method = "systematic"
+            else:
+                method = "energy weighted"
+
+            text += (
+                f" The molecule has {n_rotors} rotatable bonds, and {n_rotamers} "
+                f"rotamers, which will be searched using the {method} algorithm."
+            )
         printer.normal(__(text, indent=self.indent + 4 * " "))
         text = ""
         skip_first = False
@@ -599,10 +612,13 @@ class ConformerSearch(seamm.Node):
             elif method == "distance geometry":
                 tmpmol = ob.OBMol(obmol)
                 for c in range(P["n_conformers"]):
-                    tmpmol.DistanceGeometry()
+                    print(f"conformer {c + 1}")
+                    # tmpmol.DistanceGeometry()
+                    # obFF.Setup(tmpmol)
                     obFF.Setup(tmpmol)
+                    obFF.DistanceGeometry()
                     obFF.ConjugateGradients(P["n_conformer_steps"])
-                    obFF.GetCoordinates(obmol)
+                    # obFF.GetCoordinates(obmol)
                     obmol.AddConformation(tmpmol.GetCoordinates())
 
         path = Path(self.directory) / "conformers.out"
@@ -683,8 +699,11 @@ class ConformerSearch(seamm.Node):
                 n_conformers += 1
                 line = f"{c:2d} {E:9.3f}"
                 js = [c2 for c2, E2 in cs[ptr:] if not configs[c2]["duplicate"]]
-                rmsds = configs[c]["ff"].RMSD([configs[j]["ff"] for j in js])
-                for j, rmsd in zip(js, rmsds):
+                rmsds = [
+                    configs[c]["ff"].RMSD(configs[j]["ff"], symmetry=True) for j in js
+                ]
+                for j, data in zip(js, rmsds):
+                    rmsd = data["RMSD"]
                     line += f" {rmsd:5.2f}"
                     if rmsd < rmsd_cut:
                         n_duplicates += 1
@@ -755,8 +774,8 @@ class ConformerSearch(seamm.Node):
                     # Write the initial structure for viewing
                     tmp_configuration.to_sdf(run_dir / "initial.sdf")
 
-                    # Capture an OBMol object for RMSD later
-                    obmol = tmp_configuration.to_OBMol()
+                    # Capture an RDKMol object for RMSD later
+                    rdkmol = tmp_configuration.to_RDKMol()
 
                     # A handler for the file
                     if self._file_handler is not None:
@@ -802,7 +821,7 @@ class ConformerSearch(seamm.Node):
                         final_configuration = tmp_db.system.configuration
                         E = self.get_variable("E")
                         data["E"] = E
-                        data["RMSD"] = final_configuration.RMSD(obmol)
+                        data["RMSD"] = final_configuration.RMSD(rdkmol)
                         data["final"] = final_configuration
 
                         # Write the final structure for viewing
@@ -864,11 +883,15 @@ class ConformerSearch(seamm.Node):
             js = [c2 for c2, E2 in cs[ptr:] if not conformer[c2]["duplicate"]]
             if ptr == 1:
                 # Align to first structure
-                rmsds = conformer[c]["final"].align([conformer[j]["final"] for j in js])
+                rmsds = [
+                    conformer[c]["final"].RMSD(conformer[j]["final"], align=True)
+                    for j in js
+                ]
             else:
                 # just get rmsd
-                rmsds = conformer[c]["final"].RMSD([conformer[j]["final"] for j in js])
+                rmsds = [conformer[c]["final"].RMSD(conformer[j]["final"]) for j in js]
             for j, rmsd in zip(js, rmsds):
+                rmsd = rmsd["RMSD"]
                 line += f" {rmsd:5.2f}"
                 if rmsd < rmsd_cut:
                     n_duplicates += 1
