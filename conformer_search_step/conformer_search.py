@@ -6,7 +6,6 @@ import ctypes
 import logging
 import os
 from pathlib import Path
-from pkg_resources import parse_version, resource_filename
 import pprint  # noqa: F401
 import shutil
 import string
@@ -18,6 +17,7 @@ import traceback
 
 import openbabel
 import openbabel.openbabel as ob
+from packaging.version import parse as parse_version
 import rdkit
 
 # import openbabel.pybel as pybel
@@ -46,7 +46,7 @@ if "OpenBabel_version" not in globals():
     OpenBabel_version = None
 
 # Add this module's properties to the standard properties
-path = Path(resource_filename(__name__, "data/"))
+path = Path(__file__).parent / "data"
 csv_file = path / "properties.csv"
 if path.exists():
     molsystem.add_properties_from_file(csv_file)
@@ -461,6 +461,13 @@ class ConformerSearch(seamm.Node):
         system, configuration = self.get_system_configuration(None)
 
         obmol = configuration.to_OBMol()
+        # The conformers move the atoms, so drop the coordinates that to_OBMol
+        # stores as a data item: from_OBMol would otherwise use them (molsystem
+        # < 2026.12.4, every conformer had the input geometry) or refuse the
+        # molecule as inconsistent (molsystem >= 2026.12.4).
+        xyz_item = obmol.GetData("SEAMM|XYZ|json|")
+        if xyz_item is not None:
+            obmol.DeleteData(xyz_item)
         obmol2 = ob.OBMol(obmol)
 
         # see
